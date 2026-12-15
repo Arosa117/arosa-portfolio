@@ -7,7 +7,16 @@
   <meta name="description" content="Arosa · 自由摄影师作品集 — 风格灵活多变的人像 / 概念 / 合成 / 后期影像">
   <title>Arosa · Photographer Portfolio</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%230b0b0b%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2236%22 text-anchor=%22middle%22 fill=%22%23fff%22 font-family=%22Georgia,serif%22%3EA%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261214-1">
+  <script>
+    // Include wide phones held sideways. Select the layout before first paint.
+    const galleryFirst = window.matchMedia('(max-width: 900px), (pointer: coarse) and (max-height: 540px)');
+    function setHomeLayout() {
+      document.documentElement.classList.toggle('gallery-first', galleryFirst.matches);
+    }
+    setHomeLayout();
+    galleryFirst.addEventListener('change', setHomeLayout);
+  </script>
+  <link rel="stylesheet" href="assets/css/style.css?v=20261215-2">
 </head>
 <body class="is-opening">
 
@@ -71,7 +80,7 @@ window.SITE_CONFIG = {
     </a>
     <button class="nav-burger" aria-expanded="false" aria-controls="site-menu" aria-label="打开菜单"><span></span><span></span><span></span></button>
     <ul class="nav-links" id="site-menu">
-      <li><a href="#home">首页</a></li>
+      <li class="nav-home"><a href="#home">首页</a></li>
       <li><a href="#works">作品</a></li>
       <li><a href="#about">关于</a></li>
       <li><a href="#contact">联系</a></li>
@@ -121,7 +130,7 @@ window.SITE_CONFIG = {
           <p class="kicker">SELECTED WORKS</p>
           <h2>作品集</h2>
         </div>
-        <p class="note">共 <span class="work-total">0</span> 幅 · 点击任意作品查看大图<br>网页展示为优化版, 原图保存在本地</p>
+        <p class="note">共 <span class="work-total">0</span> 幅<span class="works-help"> · 点击任意作品查看大图<br>网页展示为优化版, 原图保存在本地</span></p>
       </header>
       <div class="works-statement motion-copy">
         <p>COMPOSITE / LOCATION / PORTRAIT</p>
@@ -330,9 +339,9 @@ window.SITE_CONFIG = {
 <script src="assets/js/ghost-fibers.js?v=20261214-1"></script>
 <script src="assets/js/works-data.js?v=20261106-10"></script>
 <script src="assets/js/masonry-gallery.js?v=20261214-1"></script>
-<script src="assets/js/main.js?v=20261214-1"></script>
+<script src="assets/js/main.js?v=20261215-1"></script>
 <script src="assets/js/specular-buttons.js"></script>
 <script src="assets/js/stroke-text.js?v=20261106-3"></script>
-<script src="assets/js/motion.js?v=20261214-1"></script>
+<script src="assets/js/motion.js?v=20261215-2"></script>
 </body>
 </html>

@@ -77,7 +77,7 @@ function setMenu(open) {
   burger.setAttribute('aria-expanded', String(open));
   burger.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
   $('main').inert = $('.site-footer').inert = open;
-  if (open) $('.nav-links a').focus({preventScroll:true});
+  if (open) $('.nav-links a[href="#works"]').focus({preventScroll:true});
   else if (mobileNav.matches) burger.focus({preventScroll:true});
 }
 burger.addEventListener('click', function(){ setMenu(!document.body.classList.contains('menu-open')); });

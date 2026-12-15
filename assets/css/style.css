@@ -1149,6 +1149,9 @@ body.menu-open,body.viewing{ overflow:hidden; }
   .hero-intro-label,.hero-roleline{ margin-bottom:6px; }
   .hero-data>div,.hero-data>a{ padding-top:8px; }
 }
+@media(max-width:900px) and (max-height:500px) and (orientation:landscape){
+  .nav-links{ padding-top:72px; padding-bottom:10px; }
+}
 @media(max-height:500px) and (orientation:landscape){
   .opening-cycle,.opening-count{ display:none; }
   .opening-word>span{ font-size:min(15vw,35vh); }
@@ -1161,7 +1164,6 @@ body.menu-open,body.viewing{ overflow:hidden; }
   .hero-data>a{ grid-column:1/-1; }
   .hero-data>div,.hero-data>a{ padding-top:2px; }
   .hero-data span{ margin-top:2px; }
-  .nav-links{ padding-top:72px; padding-bottom:10px; }
   .lb-stage{ padding:6px 68px; }
   .lb-bar{ padding:6px 16px; min-height:0; }
   .lb-info{ display:flex; gap:18px; align-items:center; }
@@ -1179,4 +1181,21 @@ body.menu-open,body.viewing{ overflow:hidden; }
   .oc-actions:not([hidden]){ animation:menuIn .7s cubic-bezier(.16,1,.3,1) both; }
   .of-service::after{ content:""; position:absolute; inset:auto 0 0; height:3px; background:var(--cosmic-gradient); transform:scaleX(0); transform-origin:left; transition:transform .55s var(--ease); }
   .of-service.is-on::after{ transform:scaleX(1); }
+}
+
+/* On phones the archive is the home page. Keep #home as a zero-height anchor. */
+.gallery-first .opening{ background:transparent; }
+.gallery-first .hero > *, .gallery-first .nav-home,
+.gallery-first #works .kicker, .gallery-first .works-help,
+.gallery-first .works-statement, .gallery-first .masonry-rail{ display:none; }
+.gallery-first .hero{ height:0; min-height:0; }
+.gallery-first #works{ padding-top:clamp(94px,12svh,124px); }
+.gallery-first #works .section-head{ align-items:baseline; margin-bottom:18px; gap:10px; }
+.gallery-first #works h2{ margin:0; font-size:clamp(28px,7vw,38px); line-height:1.2; }
+.gallery-first #works .note{ color:var(--muted); letter-spacing:.12em; }
+.gallery-first .masonry-section{ border:0; padding:0; }
+@media (orientation:landscape) and (max-height:540px){
+  .gallery-first #works{ padding-top:86px; }
+  .gallery-first #works .section-head{ margin-bottom:12px; }
+  .gallery-first #works h2{ font-size:24px; }
 }

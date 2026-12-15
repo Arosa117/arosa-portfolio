@@ -22,11 +22,17 @@
     });
   }
   function syncHero() {
-    var active = inView && !document.hidden && !document.body.matches('.menu-open,.viewing');
+    var active = !galleryFirst.matches && inView && !document.hidden && !document.body.matches('.menu-open,.viewing');
     hero.classList.toggle('in-view', active);
     if (!active) {
       pending = null;
-      videos.forEach(function (v) { v.pause(); });
+      videos.forEach(function (v) {
+        v.pause();
+        if (galleryFirst.matches && v.hasAttribute('src')) {
+          v.removeAttribute('src');
+          v.load(); // Cancel any desktop download when switching layouts.
+        }
+      });
     } else if (current && current.error) switchFilm();
     else if (current) play(current);
   }
@@ -67,11 +73,13 @@
       syncHero();
     }).observe(hero);
   } else { inView = true; syncHero(); }
+  galleryFirst.addEventListener('change', syncHero);
   document.addEventListener('visibilitychange', syncHero);
   new MutationObserver(syncHero).observe(document.body, {attributes:true, attributeFilter:['class']});
   function finishOpening() {
     document.body.classList.remove('is-opening');
     if (opening) opening.remove();
+    opening = null;
     if (nav) nav.classList.add('motion-ready');
   }
 
@@ -113,7 +121,11 @@
 
   var openingTl = gsap.timeline({
     defaults: { ease: 'power4.inOut' },
-    onComplete: function () { finishOpening(); heroTl.play(); }
+    onComplete: function () {
+      finishOpening();
+      if (galleryFirst.matches) heroTl.progress(1);
+      else heroTl.play();
+    }
   });
   openingTl
     .to('.opening-progress i', { scaleX: 1, duration: 1.15, ease: 'power2.inOut' })
@@ -122,8 +134,9 @@
     .to('.opening-word > span', { yPercent: -120, scaleX: .82, duration: 1.05 }, '+=.45')
     .to('.opening-index, .opening-status, .opening-progress', { opacity: 0, duration: .45 }, '<')
     .to('.opening-panel-b', { clipPath: 'inset(0% 0 0%)', duration: .8 }, '<.1')
-    .to('.opening-panel-a, .opening-panel-b', { scaleY: 0, transformOrigin: 'top', duration: 1.15, stagger: .08 }, '>-0.05')
-    .set('.opening', { pointerEvents: 'none' });
+    .to('.opening-panel-a, .opening-panel-b', { scaleY: 0, transformOrigin: 'top', duration: 1.15, stagger: .08 }, '>-0.05');
+  if (galleryFirst.matches) openingTl.to('.opening-count', { opacity: 0, duration: .3 }, '<');
+  openingTl.set('.opening', { pointerEvents: 'none' });
 
   gsap.to('.hero-media', {
     yPercent: 6,
@@ -226,6 +239,8 @@
       });
     });
     document.querySelectorAll('.masonry-item').forEach(function (item) {
+      // The first phone screen should show photos without waiting for a reveal.
+      if (galleryFirst.matches && item.getBoundingClientRect().top < innerHeight) return;
       item.style.clipPath = 'inset(0% 0% 100% 0%)';
       frames.observe(item);
     });
