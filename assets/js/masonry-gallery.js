@@ -10,7 +10,7 @@ window.renderMasonryGallery = function(container, works, onOpen) {
       '<span>ALL WORKS / VISUAL ARCHIVE</span>' +
       '<span>' + String(works.length).padStart(2, '0') + ' FRAMES</span>' +
     '</div>' +
-    '<div class="masonry-grid" role="list" aria-label="Arosa 全部摄影作品"></div>' +
+    '<div class="masonry-grid" role="group" aria-label="Arosa 全部摄影作品"></div>' +
     '<div class="masonry-footer"><span>AROSA / SELECTED ARCHIVE</span><span>CLICK TO VIEW FULL FRAME</span></div>';
 
   var grid = section.querySelector('.masonry-grid');
@@ -20,12 +20,12 @@ window.renderMasonryGallery = function(container, works, onOpen) {
     var type = /^合成/.test(work.title || '') ? 'COMPOSITE' : 'LOCATION';
     item.type = 'button';
     item.className = 'masonry-item';
-    item.setAttribute('role', 'listitem');
+    item.setAttribute('aria-haspopup', 'dialog');
     item.setAttribute('aria-label', '查看作品 ' + number + '：' + (work.title || '摄影作品'));
     item.style.setProperty('--work-ratio', (work.w || 4) + ' / ' + (work.h || 3));
     item.innerHTML =
       '<span class="masonry-media">' +
-        '<img src="' + encodeURI(work.thumb || work.web) + '" alt="' + escapeHtml(work.title || ('作品 ' + number)) + '" loading="eager" decoding="auto" draggable="false">' +
+        '<img src="' + encodeURI(work.thumb || work.web) + '" alt="' + escapeHtml(work.title || ('作品 ' + number)) + '" loading="lazy" decoding="async" draggable="false">' +
         '<span class="masonry-shade" aria-hidden="true"></span>' +
       '</span>' +
       '<span class="masonry-index" aria-hidden="true">' + number + '</span>' +
@@ -35,28 +35,22 @@ window.renderMasonryGallery = function(container, works, onOpen) {
   });
 
   container.appendChild(section);
-  layoutMasonry();
-  window.addEventListener('resize', debounce(layoutMasonry, 120));
-
+  // Measure the untransformed boxes in one pass before updating any grid spans.
+  var items = Array.from(grid.children);
   function layoutMasonry() {
-    var rowHeight = 8;
-    var gap = parseFloat(window.getComputedStyle(grid).rowGap) || 12;
-    grid.querySelectorAll('.masonry-item').forEach(function(item) {
-      item.style.gridRowEnd = 'auto';
-      var media = item.querySelector('.masonry-media');
-      var height = media ? media.getBoundingClientRect().height : item.scrollHeight;
-      item.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((height + gap) / (rowHeight + gap)));
+    var style = getComputedStyle(grid);
+    var gap = parseFloat(style.columnGap);
+    var row = parseFloat(style.gridAutoRows);
+    var spans = items.map(function(item) {
+      return Math.ceil((item.offsetHeight + gap) / row);
     });
-    if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+    items.forEach(function(item, i) { item.style.gridRowEnd = 'span ' + spans[i]; });
   }
-
-  function debounce(callback, wait) {
-    var timer = null;
-    return function() {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(callback, wait);
-    };
-  }
+  layoutMasonry();
+  if (window.ResizeObserver) {
+    var observer = new ResizeObserver(layoutMasonry);
+    observer.observe(items[0]);
+  } else window.addEventListener('resize', layoutMasonry);
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>'"]/g, function(character) {

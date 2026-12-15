@@ -37,27 +37,57 @@ function pad2(n) { return n < 10 ? '0' + n : String(n); }
 
 /* ---------- 导航: 滚动状态 / 移动端菜单 / 锚点高亮 ---------- */
 var nav = $('.site-nav');
+var burger = $('.nav-burger');
+var mobileNav = window.matchMedia('(max-width:900px)');
+var lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+var progressLine = $('.read-progress');
+var sections = $all('main > section[id]').map(function(section){
+  return { section: section, link: $('.nav-links a[href="#' + section.id + '"]') };
+});
+var activeLink;
 function onScroll() {
-  nav.classList.toggle('scrolled', window.scrollY > 24);
-  // 滚动高亮当前区块
-  var links = $all('.nav-links a[href^="#"]');
-  var pos = window.scrollY + window.innerHeight * 0.32;
-  var cur = null;
-  links.forEach(function(a){
-    var sec = document.querySelector(a.getAttribute('href'));
-    if (sec && sec.offsetTop <= pos) cur = a;
+  var y = window.scrollY;
+  var total = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  var cur = sections[0].link;
+  sections.forEach(function(entry){
+    if (entry.section.getBoundingClientRect().top <= Math.max(96, innerHeight * .32)) cur = entry.link;
   });
-  links.forEach(function(a){ a.classList.toggle('active', a === cur && a.classList.contains('cta') === false && cur !== null && cur.getAttribute('href') !== '#home'); });
-  if (!cur || cur.getAttribute('href') === '#home') { links.forEach(function(a){ if (!a.classList.contains('cta')) a.classList.remove('active'); }); }
+  nav.classList.toggle('scrolled', y > 24);
+  progressLine.style.transform = 'scaleX(' + Math.max(0, Math.min(1, y / total)) + ')';
+  if (cur !== activeLink) {
+    if (activeLink) {
+      activeLink.classList.remove('active');
+      activeLink.removeAttribute('aria-current');
+    }
+    if (cur) {
+      cur.classList.add('active');
+      cur.setAttribute('aria-current', 'location');
+    }
+    activeLink = cur;
+  }
 }
 window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', onScroll);
+window.addEventListener('load', onScroll);
+if (window.ResizeObserver) new ResizeObserver(onScroll).observe(document.body);
 onScroll();
 
-var burger = $('.nav-burger');
-burger.addEventListener('click', function(){
-  document.body.classList.toggle('menu-open');
+function setMenu(open) {
+  document.body.classList.toggle('menu-open', open);
+  burger.setAttribute('aria-expanded', String(open));
+  burger.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+  $('main').inert = $('.site-footer').inert = open;
+  if (open) $('.nav-links a').focus({preventScroll:true});
+  else if (mobileNav.matches) burger.focus({preventScroll:true});
+}
+burger.addEventListener('click', function(){ setMenu(!document.body.classList.contains('menu-open')); });
+nav.addEventListener('click', function(e){
+  if (document.body.classList.contains('menu-open') && (e.target.closest('a') || e.target.matches('.nav-links'))) setMenu(false);
 });
-$all('.nav-links a').forEach(function(a){ a.addEventListener('click', function(){ document.body.classList.remove('menu-open'); }); });
+mobileNav.addEventListener('change', function(){ if (document.body.classList.contains('menu-open')) setMenu(false); });
+document.addEventListener('keydown', function(e){
+  if (document.body.classList.contains('menu-open') && e.key === 'Escape') setMenu(false);
+});
 
 /* ---------- 站点文案注入 ---------- */
 function setText(sel, txt) { var el = $(sel); if (el && txt) el.textContent = txt; }
@@ -150,7 +180,7 @@ var imgObserver = 'IntersectionObserver' in window ? new IntersectionObserver(fu
     imgObserver.unobserve(img);
     if (img.dataset.src) {
       var full = new Image();
-      full.onload = function(){ img.src = img.dataset.src; img.classList.add('loaded'); };
+      full.onload = function(){ img.src = full.src; img.classList.add('loaded'); };
       full.onerror = function(){ img.classList.add('loaded'); };
       full.src = img.dataset.src;
       img.dataset.src = '';
@@ -184,27 +214,62 @@ var lbOrig = $('#lb-orig');
 var lbLoading = $('#lb-loading');
 var cur = -1;
 
-function loadLightbox(i){
+var lbStage = $('.lb-stage');
+var returnFocus;
+var swipeStart;
+function loadLightbox(i, direction){
   if (i < 0) i = WORKS.length - 1;
   if (i >= WORKS.length) i = 0;
   cur = i;
   var w = WORKS[i];
   if (lbTitle) lbTitle.textContent = w.title || ('作品 ' + pad2(i + 1));
   lbImg.classList.remove('ready');
+  lbImg.alt = lbTitle.textContent;
+  lbImg.style.setProperty('--slide', (direction || 0) * 4 + '%');
+  lbLoading.textContent = 'LOADING…';
   lbLoading.style.display = 'grid';
   lbImg.onload = function(){ lbImg.classList.add('ready'); lbLoading.style.display = 'none'; };
+  lbImg.onerror = function(){ lbLoading.textContent = '图片加载失败，请切换作品或稍后重试'; };
   lbImg.src = encUrl(w.web);
   lbMeta.innerHTML = '<span class="no">№ ' + pad2(i + 1) + ' / ' + WORKS.length + '</span><span>' + w.w + ' × ' + w.h + '</span>' + (w.mb ? '<span>' + w.mb + ' MB</span>' : '') + '<span>' + esc(w.mtime || '') + '</span>' + '<span class="shot">SHOT BY AROSA</span>';
   if (lbOrig) {
     lbOrig.href = encUrl(w.file);
-    lbOrig.setAttribute('download', w.file);
+    var label = w.file === w.web ? '下载展示图' : '下载原图';
+    lbOrig.setAttribute('aria-label', label);
+    $('.lbl', lbOrig).textContent = label;
+    lbOrig.download = w.file === w.web ? lbImg.alt + '.webp' : w.file;
   }
   var noEl = $('#lb-no'); if (noEl) noEl.textContent = pad2(i + 1);
 }
-function openLightbox(i){ loadLightbox(i); lb.classList.add('open'); document.body.style.overflow = 'hidden'; }
+function openLightbox(i){
+  returnFocus = document.activeElement;
+  loadLightbox(i);
+  lb.inert = false;
+  lb.classList.add('open');
+  document.body.classList.add('viewing');
+  nav.inert = $('main').inert = $('.site-footer').inert = true;
+  $('#lb-close').focus({preventScroll:true});
+}
 window.openLightbox = openLightbox;
-function closeLightbox(){ lb.classList.remove('open'); document.body.style.overflow = ''; }
-function step(d){ if (cur >= 0) loadLightbox(cur + d); }
+function closeLightbox(){
+  lb.classList.remove('open');
+  lb.inert = true;
+  document.body.classList.remove('viewing');
+  nav.inert = $('main').inert = $('.site-footer').inert = false;
+  if (returnFocus) returnFocus.focus({preventScroll:true});
+}
+function step(d){ if (cur >= 0) loadLightbox(cur + d, d); }
+lbStage.addEventListener('touchstart', function(e){
+  swipeStart = e.touches.length === 1 ? e.touches[0] : null;
+}, {passive:true});
+lbStage.addEventListener('touchcancel', function(){ swipeStart = null; });
+lbStage.addEventListener('touchend', function(e){
+  if (!swipeStart) return;
+  var dx = e.changedTouches[0].clientX - swipeStart.clientX;
+  var dy = e.changedTouches[0].clientY - swipeStart.clientY;
+  swipeStart = null;
+  if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.5) && (!window.visualViewport || visualViewport.scale <= 1)) step(dx < 0 ? 1 : -1);
+}, {passive:true});
 
 function bindWorks(){
   $all('.work-media').forEach(function(m){
@@ -222,6 +287,11 @@ $('#lb-next').addEventListener('click', function(){ step(1); });
 lb.addEventListener('click', function(e){ if (e.target === lb || e.target.classList.contains('lb-stage')) closeLightbox(); });
 document.addEventListener('keydown', function(e){
   if (!lb.classList.contains('open')) return;
+  if (e.key === 'Tab') {
+    var first = $('#lb-close');
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lbOrig.focus(); }
+    else if (!e.shiftKey && document.activeElement === lbOrig) { e.preventDefault(); first.focus(); }
+  }
   if (e.key === 'Escape') closeLightbox();
   if (e.key === 'ArrowLeft') step(-1);
   if (e.key === 'ArrowRight') step(1);
@@ -306,6 +376,7 @@ if (ofForm) {
   var ocBody = $('#oc-body');
   var ocActions = $('#oc-actions');
   var ocHint = $('#oc-hint');
+  var copyMsg = $('#copy-msg');
   var ofCopy = $('#of-copy');
   var ofMail = $('#of-mail');
   var ofQQ = $('#of-qq');
@@ -365,7 +436,7 @@ if (ofForm) {
   function orderData() {
     var svc = ORDER_SERVICES[currentServiceIndex()] || ORDER_SERVICES[0] || {};
     var min = svc.min || 1;
-    var qty = parseInt(ofQty.value, 10) || min;
+    var qty = Math.trunc(Number(ofQty.value)) || min;
     if (qty < min) qty = min;
     if (qty > 999) qty = 999;
     var price = svc.price || 0;
@@ -415,6 +486,7 @@ if (ofForm) {
     return '<div class="oc-row"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v || '—') + '</span></div>';
   }
   function renderOrder() {
+    copyMsg.textContent = '';
     var d = orderData();
     ocBody.innerHTML =
       row('服务', d.service) +
@@ -455,10 +527,14 @@ if (ofForm) {
     if (ofCopy) {
       ofCopy.onclick = function(){
         var t = orderText();
-        var done = function(){ ofMsg.textContent = '订单信息已复制, 粘贴到 QQ / 微信发给我即可。'; };
+        function feedback(ok) {
+          if (!generated || orderText() !== t) return;
+          copyMsg.textContent = ok ? '订单信息已复制，粘贴到 QQ / 微信发给我即可。' : '复制失败，请手动复制订单预览，或使用邮件发送。';
+          copyMsg.scrollIntoView({block:'nearest', behavior:lessMotion.matches ? 'instant' : 'smooth'});
+        }
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(t).then(done, function(){ legacyCopy(t); done(); });
-        } else { legacyCopy(t); done(); }
+          navigator.clipboard.writeText(t).then(function(){ feedback(true); }, function(){ feedback(legacyCopy(t)); });
+        } else { feedback(legacyCopy(t)); }
       };
     }
   }
@@ -470,8 +546,11 @@ if (ofForm) {
     ta.style.top = '-1000px';
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(ta);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    ofCopy.focus({preventScroll:true});
+    return ok;
   }
 
   ofServicesEl.addEventListener('change', function(e){
@@ -491,7 +570,7 @@ if (ofForm) {
       renderOrder();
     });
   });
-  ofBrief.addEventListener('input', renderOrder);
+
 
   ofForm.addEventListener('submit', function(e){
     e.preventDefault();
@@ -520,12 +599,10 @@ if (ofForm) {
       ofMsg.textContent = '订单已生成' + depositTxt + ', 选择下面的方式发给我即可。';
     }
     generated = true;
-    refreshActions();
     ocActions.hidden = false;
     renderOrder();
-    if (!ocHint.dataset.done) {
-      ocHint.dataset.done = '1';
-    }
+    ofCopy.focus({preventScroll:true});
+    ocActions.scrollIntoView({block:'nearest', behavior:lessMotion.matches ? 'instant' : 'smooth'});
   });
   ofForm.addEventListener('reset', function(){
     generated = false;
@@ -535,6 +612,7 @@ if (ofForm) {
       ofServicesEl.querySelectorAll('.of-service').forEach(function(el, i){
         el.classList.toggle('is-on', i === 0);
       });
+      $('input[name=of-service]', ofForm).checked = true;
       ofDeadline.selectedIndex = 0;
       ofQty.value = (ORDER_SERVICES[0] && ORDER_SERVICES[0].min) || 1;
       syncServiceUI();

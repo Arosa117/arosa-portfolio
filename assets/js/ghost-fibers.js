@@ -292,15 +292,29 @@
     wake();
   });
 
-  document.addEventListener('visibilitychange', function () {
-    state.visible = !document.hidden;
+  // Don't draw a full-screen shader behind the opaque hero, menu or viewer.
+  var covered = false;
+  function updateVisibility() {
+    state.visible = !covered && !document.hidden && !document.body.matches('.viewing,.menu-open');
     if (!state.visible && state.raf) {
       cancelAnimationFrame(state.raf);
       state.raf = 0;
     } else {
       wake();
     }
-  });
+  }
+  document.addEventListener('visibilitychange', updateVisibility);
+  new MutationObserver(updateVisibility).observe(document.body, {attributes:true, attributeFilter:['class']});
+  if (window.IntersectionObserver) {
+    var coverObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var rect = entry.boundingClientRect;
+        covered = entry.intersectionRatio === 1 && rect.height >= window.innerHeight;
+      });
+      updateVisibility();
+    }, {threshold:[0,1]});
+    coverObserver.observe(document.querySelector('.hero'));
+  }
 
   canvas.addEventListener('webglcontextlost', function (event) {
     event.preventDefault();
